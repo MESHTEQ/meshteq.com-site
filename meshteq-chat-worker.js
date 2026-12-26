@@ -18,6 +18,9 @@
 
 const ALLOWED_ORIGIN = 'https://meshteq.com';
 
+// The previous model, gpt-4o-mini, stops working on 14 Jan 2027.
+const OPENAI_MODEL = 'gpt-6-luna';
+
 // ── RATE LIMITING ─────────────────────────────────────────────
 const RATE_LIMIT_REQUESTS = 20;  // max requests per window
 const RATE_LIMIT_WINDOW_S = 60;  // rolling window in seconds
@@ -197,9 +200,10 @@ export default {
           'Authorization': `Bearer ${env.OPENAI_API_KEY}`
         },
         body: JSON.stringify({
-          model:       'gpt-4o-mini',
+          model:       OPENAI_MODEL,
+          reasoning_effort: 'none',
           messages:    msgs,
-          max_tokens:  450,
+          max_completion_tokens: 450,
           temperature: 0.65
         })
       });
@@ -238,12 +242,13 @@ async function aiBotSummary(apiKey, answers) {
       'Authorization': `Bearer ${apiKey}`
     },
     body: JSON.stringify({
-      model:    'gpt-4o-mini',
+      model:    OPENAI_MODEL,
+      reasoning_effort: 'none',
       messages: [
         { role: 'system', content: BOT_SUMMARY_SYSTEM },
         { role: 'user',   content: text }
       ],
-      max_tokens:  60,
+      max_completion_tokens: 60,
       temperature: 0.3
     })
   });
