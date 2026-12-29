@@ -209,7 +209,10 @@
     });
 
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', fitToScreen);
+      window.visualViewport.addEventListener('resize', () => {
+        fitToScreen();
+        if (isOpen && chatStarted) scrollToBottom(); // the keyboard opened or closed
+      });
       window.visualViewport.addEventListener('scroll', fitToScreen);
     }
   }
@@ -228,7 +231,11 @@
     if (!v) return;
     root.style.setProperty('--mq-h', v.height + 'px');
     root.style.setProperty('--mq-top', v.offsetTop + 'px');
-    if (isOpen && chatStarted) scrollToBottom();
+  }
+
+  // Waits for the opening movement. A panel closed again in that time must not take the focus.
+  function focusSoon(target) {
+    setTimeout(() => { if (isOpen) target()?.focus(); }, 300);
   }
 
   function keepTabInside(e) {
@@ -257,15 +264,15 @@
       badge.classList.remove('show');
       fitToScreen();
       if (!chatStarted) {
-        setTimeout(() => fName.focus(), 300);
+        focusSoon(() => fName);
       } else if (chatPaused && !chatEnded) {
         showResumePrompt();
-        setTimeout(() => msgs.querySelector('.mq-resume-wrap .mq-btn-more')?.focus(), 300);
+        focusSoon(() => msgs.querySelector('.mq-resume-wrap .mq-btn-more'));
       } else if (!chatEnded) {
         input.readOnly = false;
         sendBtn.disabled = false;
         clearResumePrompt();
-        setTimeout(() => input.focus(), 300);
+        focusSoon(() => input);
       }
       if (chatStarted) scrollToBottom();
     }
