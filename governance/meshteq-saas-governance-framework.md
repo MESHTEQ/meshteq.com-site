@@ -106,9 +106,7 @@ Security controls include:
 
 ## 8. Backup and Recovery
 
-Automated backups are performed daily through Supabase infrastructure.
-
-Backups are scheduled at midnight and maintained by the cloud provider to support disaster recovery.
+Backups are planned per product and written in your agreement: what is copied, how often, and how long it is kept.
 
 ---
 

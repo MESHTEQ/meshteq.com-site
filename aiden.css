@@ -1,0 +1,98 @@
+/* Aiden chat: the look only. Colours and font come from the tokens in styles.css. */
+
+#mq-chat-root{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:10;font:var(--fs-s)/1.5 var(--font);color:var(--ink);--mq-red:#b42318}
+
+/* ---------- The round "Ask Aiden" button ---------- */
+#mq-bubble{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;margin-left:auto;padding:0 20px 0 9px;border:0;border-radius:30px;background:var(--navy);color:var(--white);font:600 var(--fs-ui)/1.3 var(--font);cursor:pointer;box-shadow:0 10px 34px #06173380,0 0 0 1px #ffffff40}
+#mq-bubble i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#2fe6b0,#1684ff);font-style:normal;color:#04152c}
+#mq-badge{position:absolute;top:-4px;right:-2px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border:2px solid var(--white);border-radius:50%;background:var(--mq-red);color:var(--white);font-size:var(--fs-xs);font-weight:700;opacity:0;transform:scale(0);transition:opacity .2s,transform .2s}
+#mq-badge.show{opacity:1;transform:scale(1)}
+
+/* ---------- Panel ---------- */
+#mq-panel{position:absolute;right:0;bottom:66px;display:flex;flex-direction:column;width:370px;max-width:calc(100vw - 36px);height:auto;max-height:min(600px,calc(100vh - 110px));overflow:hidden;background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 70px #06173366;opacity:0;visibility:hidden;transform:translateY(14px) scale(.98);transform-origin:bottom right;transition:opacity .25s,transform .25s,visibility 0s .25s}
+#mq-panel.open{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s,visibility 0s}
+#mq-header{display:flex;flex-shrink:0;align-items:center;gap:10px;padding:10px 8px 10px 16px;background:var(--navy);color:var(--white);--focus:#7fd6ff}
+.mq-avatar{display:grid;flex-shrink:0;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(160deg,#2fe6b0,#1684ff);color:#04152c;font-weight:700}
+.mq-header-info{flex:1}
+.mq-header-name{font-weight:600;font-size:var(--fs-s);line-height:1.3}
+.mq-header-status{display:flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--on-dark)}
+.mq-dot{flex-shrink:0;width:7px;height:7px;border-radius:50%;background:#2fe6b0}
+.mq-powered{font-size:var(--fs-xs);color:var(--on-dark)}
+#mq-close{flex-shrink:0;width:44px;height:44px;border:0;border-radius:var(--radius);background:none;color:var(--white);font-size:var(--fs-m);cursor:pointer}
+#mq-close:hover{background:#ffffff1f}
+
+/* ---------- Form ---------- */
+#mq-prechat{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 16px}
+#mq-prechat>*{flex-shrink:0}
+.mq-prechat-intro{margin-bottom:14px;color:var(--soft)}
+.mq-prechat-intro strong{display:block;margin-bottom:2px;color:var(--ink);font-size:var(--fs-ui)}
+.mq-field{margin-bottom:12px}
+.mq-field label{display:block;margin-bottom:4px;font-size:var(--fs-xs);font-weight:600;color:var(--soft)}
+.mq-req{color:var(--mq-red)}
+.mq-optional{font-weight:400;margin-left:2px}
+.mq-field input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--white);color:var(--ink);font:var(--fs-ui)/1.4 var(--font)}
+.mq-field input::placeholder,#mq-input::placeholder{color:#64748f}
+.mq-field input:focus,#mq-input:focus{border-color:var(--blue);outline:2px solid var(--blue);outline-offset:0}
+.mq-field input.error{border-color:var(--mq-red)}
+.mq-field-error{display:none;margin-top:4px;font-size:var(--fs-xs);color:var(--mq-red)}
+.mq-field-error.show{display:block}
+.mq-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mq-prechat-submit{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:4px;border:0;border-radius:var(--radius);background:var(--blue);color:var(--white);font:600 var(--fs-ui)/1.3 var(--font);cursor:pointer}
+#mq-prechat-submit:hover{background:var(--blue-dark)}
+
+/* ---------- Messages ---------- */
+#mq-messages{display:flex;flex:1 1 auto;flex-direction:column;gap:10px;min-height:0;height:380px;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px;scroll-behavior:smooth;overflow-wrap:anywhere}
+.mq-msg{display:flex;flex-shrink:0;flex-direction:column;max-width:88%;animation:mqFadeUp .25s ease-out both}
+.mq-msg.user{align-self:flex-end;align-items:flex-end}
+.mq-msg.bot{align-self:flex-start;align-items:flex-start}
+@keyframes mqFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mq-bubble{padding:9px 13px;border-radius:12px;font-size:var(--fs-s);line-height:1.5}
+.mq-msg.user .mq-bubble{border-bottom-right-radius:4px;background:var(--blue);color:var(--white)}
+.mq-msg.bot .mq-bubble{border-bottom-left-radius:4px;background:var(--mist);color:var(--ink)}
+.mq-msg.bot .mq-bubble a{color:var(--blue-dark)}
+.mq-msg.user .mq-bubble a{color:var(--white)}
+.mq-time{margin-top:3px;padding:0 3px;font-size:var(--fs-xs);color:var(--soft)}
+.mq-followup-wrap{max-width:100%;width:100%}
+.mq-followup{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.mq-followup span{font-size:var(--fs-s);color:var(--soft)}
+.mq-followup-btns{display:flex;flex-wrap:wrap;gap:8px}
+.mq-btn-more,.mq-btn-end{min-height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--white);color:var(--ink);font:600 var(--fs-xs)/1.3 var(--font);cursor:pointer}
+.mq-btn-more:hover{border-color:var(--blue);color:var(--blue)}
+.mq-btn-end{border-color:#d9a09b;color:var(--mq-red)}
+.mq-btn-end:hover{background:#fdecea}
+.mq-typing-dots{display:flex;gap:4px;align-items:center;padding:4px 2px}
+.mq-typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--soft);animation:mqBounce 1.1s ease-in-out infinite}
+.mq-typing-dots span:nth-child(2){animation-delay:.18s}
+.mq-typing-dots span:nth-child(3){animation-delay:.36s}
+@keyframes mqBounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+
+/* ---------- Input ---------- */
+#mq-input-wrap{display:flex;flex-shrink:0;gap:8px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line)}
+#mq-input{flex:1;min-height:44px;max-height:100px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--radius);resize:none;overflow-y:auto;color:var(--ink);font:var(--fs-ui)/1.4 var(--font)}
+#mq-input[readonly]{background:var(--mist)}
+#mq-send{display:flex;flex-shrink:0;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--radius);background:var(--blue);color:var(--white);cursor:pointer}
+#mq-send:hover{background:var(--blue-dark)}
+#mq-send:disabled{background:var(--mist);color:var(--muted);cursor:not-allowed}
+#mq-footer{flex-shrink:0;padding:2px 14px;border-top:1px solid var(--line);text-align:center;font-size:var(--fs-xs);color:var(--soft)}
+#mq-footer a{display:inline-flex;align-items:center;min-height:44px;color:var(--blue)}
+.mq-hidden{display:none!important}
+
+/* ---------- Phones and short screens: the panel takes the screen left above the keyboard ---------- */
+@media(max-width:620px),(max-height:620px){
+  #mq-panel{position:fixed;right:8px;bottom:auto;left:8px;top:calc(var(--mq-top,0px) + 8px);width:auto;max-width:none;height:calc(100vh - 16px);height:calc(var(--mq-h,100dvh) - 16px);max-height:none;z-index:1}
+  #mq-messages{height:auto}
+  #mq-chat-root.mq-open #mq-bubble{visibility:hidden}
+}
+@media(max-height:480px){
+  #mq-footer{display:none}
+  #mq-header{padding-block:2px}
+  .mq-avatar{display:none}
+}
+@media(max-width:420px){
+  .mq-field-row{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  #mq-panel,#mq-panel.open,#mq-badge{transition:none}
+  .mq-msg,.mq-typing-dots span{animation:none}
+  #mq-messages{scroll-behavior:auto}
+}
