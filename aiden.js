@@ -16,7 +16,7 @@
 
   // ── CONFIG ────────────────────────────────────────────────
   const WORKER_URL  = 'https://chat.meshteq.com';
-  const SITE_KEY    = 'REPLACE_WITH_SITE_KEY'; // Cloudflare Turnstile widget "meshteq-com-aiden" (public)
+  const SITE_KEY    = '0x4AAAAAAHH1HXs3ohqMF1Gw'; // Cloudflare Turnstile widget "meshteq-com-aiden" (public)
   const CHECK_ACTION = 'aiden-chat';            // the server refuses a check with another action
   const CHECK_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   const SESSION_KEY = 'mq_chat_v6';
