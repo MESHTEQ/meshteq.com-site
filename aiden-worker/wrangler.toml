@@ -1,0 +1,20 @@
+name = "meshteq-chat"
+main = "meshteq-chat-worker.js"
+compatibility_date = "2026-05-09"
+
+# Exact counters and the chat sessions live in Durable Objects (one object = one place, so nothing can be raced).
+[[durable_objects.bindings]]
+name = "VISITORS"
+class_name = "VisitorLimits"
+
+[[durable_objects.bindings]]
+name = "SESSIONS"
+class_name = "ChatSession"
+
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "SiteBudget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VisitorLimits", "ChatSession", "SiteBudget"]

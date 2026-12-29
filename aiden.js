@@ -1,22 +1,27 @@
 /* ============================================================
-   MESHTEQ CHAT WIDGET: Aiden (v5 behaviour, one copy for every page)
+   MESHTEQ CHAT WIDGET: Aiden (one copy for every page)
 
    Flow:
-     1. Visitor fills form → lead stored locally, greeting shown instantly (no API call)
-     2. Each message → POST to worker → OpenAI reply
-     3. After each bot reply → "Anything else?" buttons appear
+     1. Visitor fills the form and passes the human check. "Start Chat" opens a session on the server.
+        The server makes the session id and keeps the conversation. The greeting is shown at once.
+     2. Each message goes to the server with the session id only. No history is sent.
+     3. After each reply the "Anything else?" buttons appear
         · "Yes, continue" → dismiss buttons, focus input
-        · "End chat"      → send ONE summary to worker → Discord → close widget
-     4. Closing the chat window also triggers the summary (safety net).
-        lastSummarizedUserCount ensures the same questions are sent only once.
+        · "End chat"      → ask the server for ONE summary to the team → close widget
+     4. Closing the chat window also asks for the summary. If the tab is closed, the server does it later.
+     5. A summary ends the session. Going on afterwards asks for the human check again.
    ============================================================ */
 (function () {
   'use strict';
 
   // ── CONFIG ────────────────────────────────────────────────
   const WORKER_URL  = 'https://chat.meshteq.com';
-  const SESSION_KEY = 'mq_chat_v5';
-  const REQUEST_TIMEOUT_MS = 12000;
+  const SITE_KEY    = '0x4AAAAAAHH1HXs3ohqMF1Gw'; // Cloudflare Turnstile widget "meshteq-com-aiden" (public)
+  const CHECK_ACTION = 'aiden-chat';            // the server refuses a check with another action
+  const CHECK_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  const SESSION_KEY = 'mq_chat_v6';
+  const REQUEST_TIMEOUT_MS = 35000; // the server itself stops after 8 s (check) and 20 s (answer)
+  const CHECK_LOAD_MS = 15000;
   // ─────────────────────────────────────────────────────────
 
   // ── MARKUP ────────────────────────────────────────────────
@@ -33,6 +38,8 @@
       <button type="button" id="mq-close" aria-label="Close chat">✕</button>
     </div>
 
+    <div id="mq-off" class="mq-hidden">Chat is not available at the moment. Please write to <a href="mailto:sales@meshteq.com">sales@meshteq.com</a>.</div>
+
     <!-- Pre-chat form -->
     <div id="mq-prechat">
       <div class="mq-prechat-intro">
@@ -41,29 +48,37 @@
       </div>
       <div class="mq-field">
         <label for="mq-f-name">Full Name <span class="mq-req">*</span></label>
-        <input type="text" id="mq-f-name" placeholder="e.g. Ahmad Razali" autocomplete="name" aria-required="true" aria-describedby="mq-err-name">
+        <input type="text" id="mq-f-name" placeholder="e.g. Ahmad Razali" autocomplete="name" maxlength="80" aria-required="true" aria-describedby="mq-err-name">
         <div class="mq-field-error" id="mq-err-name">Please enter your name</div>
       </div>
       <div class="mq-field">
         <label for="mq-f-company">Company <span class="mq-optional">(optional)</span></label>
-        <input type="text" id="mq-f-company" placeholder="e.g. Petronas" autocomplete="organization">
+        <input type="text" id="mq-f-company" placeholder="e.g. your company" autocomplete="organization" maxlength="120">
       </div>
       <div class="mq-field-row">
         <div class="mq-field">
           <label for="mq-f-email">Email <span class="mq-req">*</span></label>
-          <input type="email" id="mq-f-email" placeholder="you@company.com" autocomplete="email" aria-required="true" aria-describedby="mq-err-email">
+          <input type="email" id="mq-f-email" placeholder="you@company.com" autocomplete="email" maxlength="160" aria-required="true" aria-describedby="mq-err-email">
           <div class="mq-field-error" id="mq-err-email">Enter a valid email</div>
         </div>
         <div class="mq-field">
           <label for="mq-f-phone">Phone <span class="mq-optional">(optional)</span></label>
-          <input type="tel" id="mq-f-phone" placeholder="+60 12 345 6789" autocomplete="tel">
+          <input type="tel" id="mq-f-phone" placeholder="+60 12 345 6789" autocomplete="tel" maxlength="40">
         </div>
       </div>
+      <div class="mq-check" id="mq-check"></div>
+      <div class="mq-check-note" id="mq-check-note" role="status"></div>
       <button type="button" id="mq-prechat-submit">Start Chat <span aria-hidden="true">→</span></button>
+      <p class="mq-privacy">Your details go to the Meshteq team. Your questions are answered by an AI service (OpenAI). See our <a href="/governance/meshteq-data-ownership-privacy-policy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
     </div>
 
     <!-- Chat view (hidden until form submitted) -->
     <div id="mq-messages" class="mq-hidden" role="log" aria-live="polite"></div>
+    <div id="mq-recheck" class="mq-hidden">
+      <div class="mq-check-note" id="mq-recheck-note" role="status"></div>
+      <div class="mq-check" id="mq-recheck-box"></div>
+      <button type="button" class="mq-btn-more mq-hidden" id="mq-recheck-again">Try again</button>
+    </div>
     <div id="mq-input-wrap" class="mq-hidden">
       <textarea id="mq-input" placeholder="Type a message..." aria-label="Message" rows="1" maxlength="1000"></textarea>
       <button type="button" id="mq-send" aria-label="Send">
@@ -87,9 +102,12 @@
   // State
   let isOpen = false, isTyping = false, chatStarted = false, chatEnded = false, chatPaused = false;
   let awaitingConfirm = false; // true while a followup/resume prompt is shown — blocks handleSend
-  let history = [], lead = {}, sessionId = uid();
-  let lastSummarizedUserCount = 0;
-  let sendSummary = () => {}; // hoisted — assigned in init()
+  let history = [], lead = {};  // history is only for the words on screen; the server has its own
+  let sessionId = '';           // made by the server
+  let sessionOpen = false;      // false: the next message needs a new human check first
+  let asked = 0;                // questions the server accepted in this session
+  let starting = false;         // a session is being opened
+  let startWanted = false;      // "Start Chat" was pressed before the human check was ready
   let opener = null;          // where the keyboard goes back to when the panel closes
 
   // Elements
@@ -112,62 +130,59 @@
   const fPhone    = $('mq-f-phone');
   const errName   = $('mq-err-name');
   const errEmail  = $('mq-err-email');
+  const offNote   = $('mq-off');
+  const checkBox  = $('mq-check');
+  const checkNote = $('mq-check-note');
+  const recheck      = $('mq-recheck');
+  const recheckNote  = $('mq-recheck-note');
+  const recheckBox   = $('mq-recheck-box');
+  const recheckAgain = $('mq-recheck-again');
+
+  const CHAT_READY = !SITE_KEY.startsWith('REPLACE');
 
   // ── INIT ─────────────────────────────────────────────────
   function init() {
-    // Restore session
-    try {
-      const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '{}');
-      if (s.chatStarted && !s.chatEnded) {
-        chatStarted = true;
-        lead        = s.lead                    || {};
-        history     = s.history                 || [];
-        sessionId   = s.sessionId               || sessionId;
-        chatPaused  = s.chatPaused              || false;
-        lastSummarizedUserCount = s.lastSummarizedUserCount || 0;
-        showChatView();
-        input.readOnly = chatPaused;
-        sendBtn.disabled = chatPaused;
-        history.forEach(m => appendMsg(m.role === 'user' ? 'user' : 'bot', m.content, false));
-      }
-    } catch (e) {}
+    if (!CHAT_READY) {
+      prechat.classList.add('mq-hidden');
+      offNote.classList.remove('mq-hidden');
+      root.classList.add('mq-is-off');
+    } else restoreSession();
 
-    if (!chatStarted) setTimeout(() => badge.classList.add('show'), 3000);
-
-    sendSummary = () => {
-      if (!chatStarted || history.length === 0) return;
-
-      const userQuestions = history
-        .filter(m => m.role === 'user' && typeof m.content === 'string' && m.content.trim())
-        .map(m => m.content.trim());
-
-      if (userQuestions.length === 0) return;
-      if (userQuestions.length <= lastSummarizedUserCount) return;
-
-      const botAnswers = history
-        .filter(m => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim())
-        .map(m => m.content.trim());
-
-      lastSummarizedUserCount = userQuestions.length;
-      saveSession();
-
-      fetch(WORKER_URL, {
-        method:    'POST',
-        headers:   { 'Content-Type': 'application/json' },
-        body:      JSON.stringify({
-          type: 'summary',
-          history,
-          lead,
-          sessionId,
-          userQuestions,
-          botAnswers
-        }),
-        keepalive: true
-      }).catch(() => {});
-    };
+    if (!chatStarted) setTimeout(() => { if (!isOpen && !chatStarted) badge.classList.add('show'); }, 3000);
 
     bindEvents();
     fitToScreen();
+  }
+
+  function restoreSession() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || '{}');
+      if (!s.chatStarted || s.chatEnded) return;
+      chatStarted = true;
+      lead        = s.lead        || {};
+      history     = s.history     || [];
+      sessionId   = s.sessionId   || '';
+      sessionOpen = !!s.sessionOpen;
+      asked       = s.asked       || 0;
+      chatPaused  = s.chatPaused  || false;
+      showChatView();
+      input.readOnly = chatPaused;
+      sendBtn.disabled = chatPaused;
+      history.forEach(m => appendMsg(m.role === 'user' ? 'user' : 'bot', m.content, false));
+    } catch (e) {}
+  }
+
+  // Asks the server to send its own record of this chat to the team. Once: it ends the session.
+  function sendSummary() {
+    if (!sessionOpen || asked === 0) return;
+    sessionOpen = false;
+    saveSession();
+    fetch(WORKER_URL, {
+      method:    'POST',
+      headers:   { 'Content-Type': 'application/json' },
+      body:      JSON.stringify({ type: 'summary', sessionId }),
+      keepalive: true
+    }).catch(() => {});
   }
 
   // ── EVENTS ───────────────────────────────────────────────
@@ -178,6 +193,7 @@
     [fName, fEmail, fCompany, fPhone].forEach(el =>
       el.addEventListener('keydown', e => { if (e.key === 'Enter') handleFormSubmit(); })
     );
+    recheckAgain.addEventListener('click', () => askCheckAgain());
     sendBtn.addEventListener('click', handleSend);
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
@@ -192,7 +208,7 @@
       btn.hidden = false;
       btn.addEventListener('click', () => {
         if (!isOpen) togglePanel(true);
-        else (chatStarted ? input : fName).focus();
+        else firstField().focus();
       });
     });
 
@@ -238,6 +254,10 @@
     setTimeout(() => { if (isOpen) target()?.focus(); }, 300);
   }
 
+  function firstField() {
+    return !CHAT_READY ? closeBtn : chatStarted ? input : fName;
+  }
+
   function keepTabInside(e) {
     const stops = Array.from(panel.querySelectorAll('a[href], button, input, textarea'))
       .filter(el => !el.disabled && el.getClientRects().length);
@@ -264,7 +284,8 @@
       badge.classList.remove('show');
       fitToScreen();
       if (!chatStarted) {
-        focusSoon(() => fName);
+        if (CHAT_READY) startFormCheck();
+        focusSoon(firstField);
       } else if (chatPaused && !chatEnded) {
         showResumePrompt();
         focusSoon(() => msgs.querySelector('.mq-resume-wrap .mq-btn-more'));
@@ -277,7 +298,9 @@
       if (chatStarted) scrollToBottom();
     }
 
+    if (wasOpen && !isOpen) startWanted = false; // a check that is ready later must not start a closed chat
     if (wasOpen && !isOpen && chatStarted && !chatEnded) {
+      hideRecheck();
       chatPaused = true;
       awaitingConfirm = false;
       input.readOnly = true;
@@ -298,10 +321,124 @@
     }
   }
 
+  // ── HUMAN CHECK (Cloudflare Turnstile) ───────────────────
+  // The script is loaded when the visitor opens the chat, not before. One check at a time:
+  // in the form, or above the message box when the session has ended.
+  let checkScript = null, checkId = null, checkTurn = 0, checkToken = '';
+
+  function loadCheck() {
+    return checkScript ||= new Promise((ready, failed) => {
+      const tag = document.createElement('script');
+      const stop = () => { clearTimeout(timer); tag.remove(); checkScript = null; failed(new Error('CHECK_NOT_LOADED')); };
+      const timer = setTimeout(stop, CHECK_LOAD_MS);
+      tag.src = CHECK_SCRIPT;
+      tag.async = true;
+      tag.onerror = stop;
+      tag.onload = () => { if (!window.turnstile) return stop(); clearTimeout(timer); ready(window.turnstile); };
+      document.head.append(tag);
+    });
+  }
+
+  async function showCheck(box, passed, failed) {
+    removeCheck();
+    const turn = ++checkTurn;
+    const mine = () => turn === checkTurn; // a newer check, or none, has taken over
+    try {
+      const turnstile = await loadCheck();
+      if (!mine()) return;
+      checkId = turnstile.render(box, {
+        sitekey: SITE_KEY,
+        action: CHECK_ACTION,
+        theme: 'light',
+        size: box.clientWidth < 300 ? 'compact' : 'flexible',
+        retry: 'never', // after a failure the visitor decides, so there is no loop
+        callback: token => { if (mine()) { checkToken = token; passed(); } },
+        'expired-callback': () => { if (mine()) checkToken = ''; },
+        'error-callback': () => { if (mine()) { removeCheck(); failed(); } return true; },
+        'unsupported-callback': () => { if (mine()) { removeCheck(); failed(); } }
+      });
+    } catch (e) {
+      if (mine()) { removeCheck(); failed(); }
+    }
+  }
+
+  function removeCheck() {
+    checkTurn++;
+    checkToken = '';
+    if (checkId !== null) { try { window.turnstile.remove(checkId); } catch (e) {} }
+    checkId = null;
+  }
+
+  const checkFailedText = 'The check did not work. Please try again, or write to sales@meshteq.com.';
+
+  function setNote(el, words, isError) {
+    el.innerHTML = md(words);
+    el.classList.toggle('error', !!isError);
+  }
+
+  // Gives the token to the server and gets a session. A token works once, so it is forgotten here.
+  async function openSession() {
+    const token = checkToken;
+    checkToken = '';
+    const data = await fetchWorkerJson({ type: 'start', token, lead, sessionId: sessionId || undefined });
+    if (!data.sessionId) throw new Error('NO_SESSION');
+    sessionId = data.sessionId;
+    sessionOpen = true;
+    asked = 0;
+    removeCheck();
+  }
+
+  // Check in the form.
+  let formCheck = 'none'; // none, shown, failed
+  function startFormCheck() {
+    if (formCheck === 'shown') return;
+    formCheck = 'shown';
+    showCheck(checkBox,
+      () => { if (startWanted) handleFormSubmit(); },
+      () => { formCheck = 'failed'; startWanted = false; setNote(checkNote, checkFailedText, true); });
+  }
+
+  // Check above the message box: the session has ended, the words stay on screen.
+  function askCheckAgain(words) {
+    recheck.classList.remove('mq-hidden');
+    recheckAgain.classList.add('mq-hidden');
+    setNote(recheckNote, words || 'Please confirm that you are human to continue.');
+    showCheck(recheckBox, reopenSession, () => recheckFailed(checkFailedText));
+    scrollToBottom();
+  }
+
+  async function reopenSession() {
+    if (starting) return;
+    starting = true;
+    try {
+      await openSession();
+      const at = document.activeElement;
+      hideRecheck();
+      saveSession();
+      if (isOpen && !awaitingConfirm && (!at || at === document.body || recheck.contains(at))) input.focus();
+    } catch (err) {
+      recheckFailed(failureText(err));
+    } finally {
+      starting = false;
+    }
+  }
+
+  function recheckFailed(words) {
+    removeCheck();
+    setNote(recheckNote, words, true);
+    recheckAgain.classList.remove('mq-hidden');
+    scrollToBottom();
+  }
+
+  function hideRecheck() {
+    if (recheck.classList.contains('mq-hidden')) return;
+    removeCheck();
+    recheck.classList.add('mq-hidden');
+  }
+
   // ── PRE-CHAT FORM ────────────────────────────────────────
-  // Local start only (no API call) to avoid any first-message Discord side effects.
-  function handleFormSubmit() {
-    if (isTyping) return;
+  async function handleFormSubmit() {
+    if (starting || chatStarted) return;
     let valid = true;
 
     const nameVal  = fName.value.trim();
@@ -318,7 +455,13 @@
     fName.setAttribute('aria-invalid', String(fName.classList.contains('error')));
     fEmail.setAttribute('aria-invalid', String(fEmail.classList.contains('error')));
 
+    startWanted = valid && !checkToken;
     if (!valid) return;
+    if (!checkToken) {
+      setNote(checkNote, 'One moment, we are checking that you are human. If you see a box above, please tick it.');
+      startFormCheck();
+      return;
+    }
 
     lead = {
       name:    nameVal,
@@ -327,9 +470,25 @@
       phone:   fPhone.value.trim()   || null
     };
 
+    starting = true;
+    submitBtn.setAttribute('aria-disabled', 'true');
+    setNote(checkNote, 'Starting the chat…');
+    try {
+      await openSession();
+    } catch (err) {
+      setNote(checkNote, failureText(err), true);
+      formCheck = 'none';
+      startFormCheck(); // ready for the next try, which the visitor starts
+      return;
+    } finally {
+      starting = false;
+      submitBtn.removeAttribute('aria-disabled');
+    }
+
     chatStarted = true;
     chatEnded = false;
-    chatPaused = false;
+    chatPaused = !isOpen; // closed while the server was answering
+    setNote(checkNote, '');
     showChatView();
 
     const first = lead.name.split(' ')[0] || 'there';
@@ -339,7 +498,7 @@
     history.push({ role: 'assistant', content: greeting });
     showFollowup();
     saveSession();
-    input.focus();
+    if (isOpen) input.focus();
   }
 
   function showChatView() {
@@ -349,44 +508,54 @@
   }
 
   // ── CHAT ─────────────────────────────────────────────────
-  // Sends: POST { message, history, lead, sessionId }
-  // Worker: calls OpenAI, posts 💬 to Discord after turn 1 + every 3 turns
+  // Sends: POST { sessionId, message }. The server adds the conversation and calls OpenAI.
   async function handleSend() {
     const text = input.value.trim();
-    if (!text || isTyping || chatEnded || awaitingConfirm) return;
+    if (!text || isTyping || starting || chatEnded || chatPaused || awaitingConfirm) return;
+    if (!sessionOpen) {
+      if (recheck.classList.contains('mq-hidden')) askCheckAgain();
+      return;
+    }
 
     clearFollowups();
     input.value = '';
     input.style.height = 'auto';
-    appendMsg('user', text);
+    const shown = appendMsg('user', text);
     setLoading(true);
     showTyping();
 
     try {
-      const data = await fetchWorkerJson({
-        message: text,
-        history: history.slice(-12),
-        lead,
-        sessionId
-      });
+      const data = await fetchWorkerJson({ sessionId, message: text });
       removeTyping();
-
+      asked++;
       history.push({ role: 'user', content: text });
       if (data.reply) {
         appendMsg('bot', data.reply);
         history.push({ role: 'assistant', content: data.reply });
         showFollowup();
       }
-      saveSession();
-
     } catch (err) {
       removeTyping();
-      history.push({ role: 'user', content: text });
-      appendMsg('bot', networkFailureMessage(err));
-      showFollowup();
-      console.error('Chat error:', err);
+      const code = err.message;
+      // Not accepted by the server: the words go back into the message box, ready to send again.
+      const taken = err.reply ? ['AI_TROUBLE', 'TROUBLE'].includes(code) : code !== 'WORKER_UNREACHABLE';
+      if (taken) {
+        asked++;
+        history.push({ role: 'user', content: text });
+      } else {
+        shown.remove();
+        input.value = text;
+      }
+      if (code === 'SESSION_ENDED' || code === 'CHECK_NEEDED') {
+        sessionOpen = false;
+        if (isOpen) askCheckAgain(err.reply);
+      } else {
+        appendMsg('bot', failureText(err));
+        showFollowup();
+      }
     } finally {
       setLoading(false);
+      saveSession();
     }
   }
 
@@ -403,6 +572,7 @@
     w.appendChild(b); w.appendChild(t);
     msgs.appendChild(w);
     if (scroll) scrollToBottom();
+    return w;
   }
 
   function showTyping() {
@@ -447,11 +617,13 @@
         try {
           data = JSON.parse(raw);
         } catch {
-          throw new Error('INVALID_JSON');
+          throw new Error(res.ok ? 'INVALID_JSON' : `HTTP_${res.status}`);
         }
       }
 
-      if (!res.ok) throw new Error(`HTTP_${res.status}`);
+      if (!res.ok || data.error) {
+        throw Object.assign(new Error(data.error || `HTTP_${res.status}`), { reply: data.reply });
+      }
       return data;
     } catch (err) {
       if (err && err.name === 'AbortError') throw new Error('TIMEOUT');
@@ -460,6 +632,11 @@
     } finally {
       clearTimeout(timeoutId);
     }
+  }
+
+  // The server's own words when it answered, else what the visitor can do about the connection.
+  function failureText(err) {
+    return err.reply || networkFailureMessage(err);
   }
 
   function networkFailureMessage(err) {
@@ -505,6 +682,7 @@
       awaitingConfirm = false;
       input.readOnly = false;
       sendBtn.disabled = false;
+      if (!sessionOpen) askCheckAgain();
       saveSession();
       input.focus();
       scrollToBottom();
@@ -565,16 +743,23 @@
   }
 
   // ── MARKDOWN ─────────────────────────────────────────────
+  // [words](https://…) | https://… without the full stop, bracket or quote behind it | e-mail address
+  const LINKS = /\[([^\]\n]+)\]\((https?:\/\/[^\s()]+)\)|https?:\/\/(?:(?!&(?:quot|lt|gt);)\S)*?(?=[.,;:!?)\]*'’]*(?:\s|&(?:quot|lt|gt);|$))|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
   function md(t) {
     if (!t) return '';
-    return t
+    // Links are put aside first, so bold and italic signs cannot get inside an address.
+    const links = [];
+    return String(t).replace(/\u0000/g,'')
       .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+      .replace(LINKS, (all, words, url) => {
+        const mail = !url && !all.startsWith('http');
+        links.push(`<a href="${mail ? 'mailto:' : ''}${url || all}"${mail ? '' : ' target="_blank" rel="noopener"'}>${words || all}</a>`);
+        return `\u0000${links.length - 1}\u0000`;
+      })
       .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
       .replace(/\*(.+?)\*/g,'<em>$1</em>')
-      .replace(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
-        '<a href="mailto:$1">$1</a>')
-      .replace(/(https?:\/\/[^\s]+)/g,
-        '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\u0000(\d+)\u0000/g, (all, i) => links[i])
       .replace(/\n/g,'<br>');
   }
 
@@ -587,7 +772,8 @@
         chatPaused,
         lead,
         sessionId,
-        lastSummarizedUserCount,
+        sessionOpen,
+        asked,
         history: history.slice(-20)
       }));
     } catch (e) {}
@@ -596,7 +782,6 @@
   // ── UTILS ────────────────────────────────────────────────
   function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
   function fmtTime(d)    { return d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }); }
-  function uid()         { return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 
   init();
 })();
