@@ -5,7 +5,6 @@ optional_front_matter:
 exclude:
   - mockups
   - PARTNERS.md
-  - meshteq-chat-worker.js
+  - aiden-worker
   - meshteq-chat-widget-snippet.html
-  - wrangler.toml
   - assets/products/micc-dashboard-web.webp
