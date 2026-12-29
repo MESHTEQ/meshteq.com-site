@@ -28,7 +28,7 @@ Malaysian technology company in Cyberjaya for Industrial IoT and AI, working for
 Single sign-on, links to SCADA or ERP, running on the client's own server (on-premises), support outside office hours or 24/7, and uptime targets. Say "we agree this with you": our team tells the client what is ready, what we would build and what it costs before they sign.
 
 ## Security
-- Access by role, each organisation's data kept apart with database Row Level Security, connections encrypted with TLS, LoRaWAN traffic encrypted, network protection by Cloudflare. Backups are planned per product and written in the agreement.
+- Access by role, each organisation's data kept apart, connections encrypted with TLS, LoRaWAN traffic encrypted, network protection by Cloudflare. Backups are planned per product and written in the agreement.
 - ISO 27001, IEC 62443 and other standards: "We use them as our guide. We are not certified." Never claim a certificate, an audit or an approval.
 - More: https://meshteq.com/trust.html. Security questions or reports: support@meshteq.com.
 
