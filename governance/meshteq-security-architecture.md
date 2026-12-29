@@ -22,7 +22,7 @@ Netmore LoRaWAN Network Server
 ↓  
 Meshteq Cloud API  
 ↓  
-Supabase PostgreSQL Database (Singapore region)  
+Supabase PostgreSQL Database (region depends on the product; MICC: Sydney, Australia)  
 ↓  
 Application Dashboards (Meshteq.ai / PrimeTune.ai / Imyour.ai)
 
@@ -57,7 +57,7 @@ Meshteq uses Netmore LoRaWAN Network Server for:
 
 ## 6. Cloud Platform
 
-Telemetry data is processed through the Meshteq cloud API and stored in Supabase PostgreSQL infrastructure located in Singapore.
+Telemetry data is processed through the Meshteq cloud API and stored in Supabase PostgreSQL infrastructure. The region depends on the product. For MICC it is Sydney, Australia.
 
 ---
 

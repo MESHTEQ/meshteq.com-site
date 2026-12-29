@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Security Architecture &amp; Shared Responsibility Model | Meshteq</title>
+<meta name="description" content="Meshteq Security Architecture &amp; Shared Responsibility Model. Version 1.0, effective March 2026.">
+<link rel="canonical" href="https://meshteq.com/governance/meshteq-security-architecture.html">
+<meta property="og:site_name" content="Meshteq">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_MY">
+<meta property="og:title" content="Security Architecture &amp; Shared Responsibility Model | Meshteq">
+<meta property="og:description" content="Meshteq Security Architecture &amp; Shared Responsibility Model. Version 1.0, effective March 2026.">
+<meta property="og:url" content="https://meshteq.com/governance/meshteq-security-architecture.html">
+<meta property="og:image" content="https://meshteq.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Meshteq: intelligence for the infrastructure industry depends on">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Security Architecture &amp; Shared Responsibility Model | Meshteq">
+<meta name="twitter:description" content="Meshteq Security Architecture &amp; Shared Responsibility Model. Version 1.0, effective March 2026.">
+<meta name="twitter:image" content="https://meshteq.com/og-image.png">
+<meta name="theme-color" content="#061733">
+<link rel="icon" href="/assets/brand/icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/aiden.css">
+<script src="/site.js" defer></script>
+<script src="/aiden.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://meshteq.com/#organization",
+      "name": "Meshteq Sdn Bhd",
+      "url": "https://meshteq.com/",
+      "logo": "https://meshteq.com/assets/brand/meshteq-logo.webp",
+      "email": "business@meshteq.com",
+      "telephone": "+60 12 850 0280",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "A/02/05/F, Centre Wing, The Place Cyberjaya, Jalan Teknokrat 1",
+        "postalCode": "63000",
+        "addressLocality": "Cyberjaya",
+        "addressRegion": "Selangor",
+        "addressCountry": "MY"
+      },
+      "sameAs": ["https://www.linkedin.com/company/meshteq"],
+      "memberOf": {
+        "@type": "Organization",
+        "name": "Cahaya Hornbill Sdn Bhd"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://meshteq.com/governance/meshteq-security-architecture.html#webpage",
+      "url": "https://meshteq.com/governance/meshteq-security-architecture.html",
+      "name": "Security Architecture & Shared Responsibility Model | Meshteq",
+      "description": "Meshteq Security Architecture & Shared Responsibility Model. Version 1.0, effective March 2026.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://meshteq.com/#website"
+      },
+      "about": {
+        "@id": "https://meshteq.com/#organization"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://meshteq.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Trust Center",
+          "item": "https://meshteq.com/trust.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Security Architecture & Shared Responsibility Model",
+          "item": "https://meshteq.com/governance/meshteq-security-architecture.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="bar">
+<a class="brand" href="/"><img src="/assets/brand/meshteq-logo.webp" width="448" height="98" alt="Meshteq home"></a>
+<button type="button" class="btn sec btn-s menu-btn" popovertarget="menu">Menu</button>
+<nav id="menu" class="site-nav" popover aria-label="Main">
+<a href="/#what">What we do</a>
+<a href="/#industries">Industries</a>
+<a href="/products.html">Products</a>
+<a href="/partners.html">Partners</a>
+<a href="/trust.html">Trust</a>
+</nav>
+<a class="btn pri btn-s" href="/#contact">Talk to us</a>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="doc-hero">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/trust.html">Trust Center</a></li><li aria-current="page">Security Architecture &amp; Shared Responsibility Model</li></ol></nav>
+<h1><span>Meshteq Security Architecture &amp; Shared Responsibility Model</span></h1>
+</div>
+<div class="band">
+<div class="in">
+<article class="doc">
+<p>Version: 1.0<br>
+Effective Date: March 2026</p>
+<h2>1. Purpose</h2>
+<p>This document describes the security architecture used to protect Meshteq’s Industrial IoT and SaaS platforms.</p>
+<p>It also defines the shared responsibility model between Meshteq and customers.</p>
+<h2>2. Platform Security Architecture</h2>
+<p>Typical architecture:</p>
+<p>IoT Devices (third-party sensors)<br>
+↓<br>
+LoRaWAN Gateway (managed by Meshteq)<br>
+↓<br>
+Netmore LoRaWAN Network Server<br>
+↓<br>
+Meshteq Cloud API<br>
+↓<br>
+Supabase PostgreSQL Database (region depends on the product; MICC: Sydney, Australia)<br>
+↓<br>
+Application Dashboards (Meshteq.ai / PrimeTune.ai / Imyour.ai)</p>
+<h2>3. IoT Device Security</h2>
+<p>Devices connect using LoRaWAN with OTAA activation.</p>
+<p>Standard LoRaWAN encryption provides AES-128 encryption for device communication.</p>
+<h2>4. Gateway Infrastructure</h2>
+<p>Gateways are deployed and managed by Meshteq as part of its Network-as-a-Service offering.</p>
+<p>Gateways forward encrypted telemetry data from sensors to the network server.</p>
+<h2>5. Network Server</h2>
+<p>Meshteq uses Netmore LoRaWAN Network Server for:</p>
+<ul>
+<li>device authentication</li>
+<li>network routing</li>
+<li>packet forwarding</li>
+<li>session key management</li>
+</ul>
+<h2>6. Cloud Platform</h2>
+<p>Telemetry data is processed through the Meshteq cloud API and stored in Supabase PostgreSQL infrastructure. The region depends on the product. For MICC it is Sydney, Australia.</p>
+<h2>7. Application Layer</h2>
+<p>Application dashboards provide monitoring and analytics capabilities.</p>
+<p>Platforms include:</p>
+<ul>
+<li>Meshteq.ai</li>
+<li>PrimeTune.ai</li>
+<li>Imyour.ai</li>
+</ul>
+<p>Access is controlled through tenant-level RBAC.</p>
+<h2>8. Encryption and Data Protection</h2>
+<p>Security controls include:</p>
+<ul>
+<li>LoRaWAN AES-128 encryption</li>
+<li>TLS secure communication</li>
+<li>tenant data isolation</li>
+<li>secure cloud infrastructure</li>
+</ul>
+<h2>9. Shared Responsibility Model</h2>
+<table class="table">
+<thead><tr><th scope="col">Layer</th><th scope="col">Responsibility</th></tr></thead>
+<tbody>
+<tr><th scope="row">IoT Devices</th><td>Customer</td></tr>
+<tr><th scope="row">Gateways</th><td>Meshteq</td></tr>
+<tr><th scope="row">LoRaWAN Network</th><td>Netmore</td></tr>
+<tr><th scope="row">Cloud Infrastructure</th><td>Cloud Provider</td></tr>
+<tr><th scope="row">SaaS Platform</th><td>Meshteq</td></tr>
+<tr><th scope="row">User Account Management</th><td>Customer</td></tr>
+<tr><th scope="row">Data Ownership</th><td>Customer</td></tr>
+</tbody>
+</table>
+<h2>10. Device Management</h2>
+<p>Meshteq may perform remote device configuration and connectivity management as part of its Network-as-a-Service offering.</p>
+<p>Device ownership remains with the customer.</p>
+<h2>11. Platform Access Control</h2>
+<p>Internal platform access is restricted to authorized Meshteq engineers and administrators.</p>
+<h2>12. Security Roadmap</h2>
+<p>Future security enhancements may include:</p>
+<ul>
+<li>multi-factor authentication</li>
+<li>automated vulnerability scanning</li>
+<li>enhanced monitoring</li>
+<li>advanced threat detection</li>
+</ul>
+<h2>13. Compliance Alignment</h2>
+<p>Meshteq security practices reference:</p>
+<ul>
+<li>ISO 27001</li>
+<li>IEC 62443</li>
+</ul>
+</article>
+</div>
+</div>
+</main>
+<footer class="site-foot">
+<div class="foot">
+<div><img src="/assets/brand/meshteq-logo-light.webp" width="448" height="98" alt="Meshteq" loading="lazy"><p>Industrial IoT and AI from Malaysia,<br>for ASEAN and the Middle East.</p><a class="social" href="https://www.linkedin.com/company/meshteq"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 7v8h2.500v-8zm1.250-3.900a1.450 1.450 0 1 0 0 2.900 1.450 1.450 0 0 0 0-2.900zM10.500 10v8H13v-4.200c0-1.100.500-1.800 1.500-1.800s1.400.700 1.400 1.800V18h2.500v-4.700c0-2.300-1.200-3.500-2.900-3.500-1.200 0-2 .600-2.500 1.300V10z"/></svg>Meshteq on LinkedIn</a></div>
+<div><b>Products</b><ul><li><a href="https://meshteq.ai">MICC</a></li><li><a href="https://www.primetune.ai">PrimeTune.ai</a></li><li><a href="/products.html#hub-model">PrimeModel.ai</a></li><li><a href="https://imyour.ai">imyour.ai</a></li></ul></div>
+<div><b>Company</b><ul><li><a href="/#what">What we do</a></li><li><a href="/partners.html">Partners</a></li><li><a href="/pricing.html">Packages</a></li><li><a href="/#contact">Contact</a></li></ul></div>
+<div><b>Trust</b><ul><li><a href="/trust.html">Trust Center</a></li><li><a href="/governance/meshteq-data-ownership-privacy-policy.html">Privacy</a></li><li><a href="mailto:support@meshteq.com">Report a security issue</a></li></ul></div>
+<p class="legal">© 2026 Meshteq Sdn Bhd. The technology and digitalisation company of Cahaya Hornbill Sdn Bhd.</p>
+</div>
+</footer>
+</body>
+</html>

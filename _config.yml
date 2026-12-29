@@ -1,0 +1,11 @@
+# GitHub Pages settings. The policy pages in governance/ are our own HTML, so Markdown is not turned into pages.
+optional_front_matter:
+  enabled: false
+# Working files that are not part of the website
+exclude:
+  - mockups
+  - PARTNERS.md
+  - meshteq-chat-worker.js
+  - meshteq-chat-widget-snippet.html
+  - wrangler.toml
+  - assets/products/micc-dashboard-web.webp

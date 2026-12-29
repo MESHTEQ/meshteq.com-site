@@ -93,7 +93,7 @@ Authentication currently uses email and password login.
 
 ## 7. Data Storage and Protection
 
-Operational data is stored in Supabase PostgreSQL cloud infrastructure located in the Singapore region.
+Operational data is stored in Supabase PostgreSQL cloud infrastructure. The region depends on the product. For MICC it is Sydney, Australia.
 
 Security controls include:
 
@@ -106,9 +106,7 @@ Security controls include:
 
 ## 8. Backup and Recovery
 
-Automated backups are performed daily through Supabase infrastructure.
-
-Backups are scheduled at midnight and maintained by the cloud provider to support disaster recovery.
+Backups are planned per product and written in your agreement: what is copied, how often, and how long it is kept.
 
 ---
 
