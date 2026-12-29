@@ -95,7 +95,7 @@ Meshteq protects data through technical and organizational controls including:
 
 ## 7. Data Storage Location
 
-Operational data is stored in Supabase cloud infrastructure located in the Singapore region.
+Operational data is stored in Supabase cloud infrastructure. The region depends on the product. For MICC it is Sydney, Australia.
 
 ---
 
