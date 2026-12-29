@@ -14,7 +14,7 @@
 import { SITE } from './site.js';
 import { LIMITS, addressKey, isSessionId, isToken, readLead, readMessage } from './guard-rules.js';
 import { isHuman } from './human-check.js';
-import { refusal } from './texts.js';
+import { refusal, forLog } from './texts.js';
 
 export { VisitorLimits, SiteBudget } from './guard.js';
 export { ChatSession } from './chat-session.js';
@@ -34,7 +34,7 @@ export default {
     try {
       answer = await route(request, env, ctx);
     } catch (err) {
-      console.error('request failed:', err?.name, err?.message);
+      console.error('request failed:', forLog(err));
       answer = { error: 'TROUBLE' };
     }
     if (answer.error) {

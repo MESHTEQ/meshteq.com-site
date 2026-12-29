@@ -148,7 +148,7 @@
       root.classList.add('mq-is-off');
     } else restoreSession();
 
-    if (!chatStarted) setTimeout(() => badge.classList.add('show'), 3000);
+    if (!chatStarted) setTimeout(() => { if (!isOpen && !chatStarted) badge.classList.add('show'); }, 3000);
 
     bindEvents();
     fitToScreen();
@@ -354,7 +354,8 @@
         retry: 'never', // after a failure the visitor decides, so there is no loop
         callback: token => { if (mine()) { checkToken = token; passed(); } },
         'expired-callback': () => { if (mine()) checkToken = ''; },
-        'error-callback': () => { if (mine()) { removeCheck(); failed(); } return true; }
+        'error-callback': () => { if (mine()) { removeCheck(); failed(); } return true; },
+        'unsupported-callback': () => { if (mine()) { removeCheck(); failed(); } }
       });
     } catch (e) {
       if (mine()) { removeCheck(); failed(); }
@@ -510,7 +511,7 @@
   // Sends: POST { sessionId, message }. The server adds the conversation and calls OpenAI.
   async function handleSend() {
     const text = input.value.trim();
-    if (!text || isTyping || starting || chatEnded || awaitingConfirm) return;
+    if (!text || isTyping || starting || chatEnded || chatPaused || awaitingConfirm) return;
     if (!sessionOpen) {
       if (recheck.classList.contains('mq-hidden')) askCheckAgain();
       return;
@@ -742,16 +743,23 @@
   }
 
   // ── MARKDOWN ─────────────────────────────────────────────
+  // [words](https://…) | https://… without the full stop, bracket or quote behind it | e-mail address
+  const LINKS = /\[([^\]\n]+)\]\((https?:\/\/[^\s()]+)\)|https?:\/\/(?:(?!&(?:quot|lt|gt);)\S)*?(?=[.,;:!?)\]*'’]*(?:\s|&(?:quot|lt|gt);|$))|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
   function md(t) {
     if (!t) return '';
-    return t
+    // Links are put aside first, so bold and italic signs cannot get inside an address.
+    const links = [];
+    return String(t).replace(/\u0000/g,'')
       .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+      .replace(LINKS, (all, words, url) => {
+        const mail = !url && !all.startsWith('http');
+        links.push(`<a href="${mail ? 'mailto:' : ''}${url || all}"${mail ? '' : ' target="_blank" rel="noopener"'}>${words || all}</a>`);
+        return `\u0000${links.length - 1}\u0000`;
+      })
       .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
       .replace(/\*(.+?)\*/g,'<em>$1</em>')
-      .replace(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
-        '<a href="mailto:$1">$1</a>')
-      .replace(/(https?:\/\/[^\s]+)/g,
-        '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\u0000(\d+)\u0000/g, (all, i) => links[i])
       .replace(/\n/g,'<br>');
   }
 

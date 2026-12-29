@@ -23,6 +23,10 @@ export const NO_ANSWER = 'Could you rephrase that?';
 export const PLAIN_SUMMARY = 'Aiden provided guidance during the chat.';
 export const NO_SUMMARY = 'Aiden could not answer in this chat.';
 
+// For the technical log: our own codes (OPENAI_500), else only the kind of error. The full message of an error
+// can quote what a visitor wrote, or a secret address.
+export const forLog = err => /^[A-Z0-9_]+$/.test(err?.message) ? err.message : String(err?.name);
+
 export function refusal(code) {
   const [status, reply] = TEXTS[code] || TEXTS.TROUBLE;
   return { status, body: { error: code, reply } };

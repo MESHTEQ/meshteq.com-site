@@ -91,7 +91,8 @@ export function useToken(state, tokenHash, now) {
 }
 
 // ── Session ──────────────────────────────────────────────────
-// State: { id, lead, started, used, asked, turns: [{ id, q, a }], earlier: [{ q, a }], summary, words }
+// State: { id, lead, started, used, asked, turns: [{ id, q, a, counted }], earlier: [{ q, a }], summary, words }
+// counted: the daily cap has let this question through. Only such a question can make a message to the team.
 // summary: 'none' → 'sending' → 'sent' or 'failed'. Any value but 'none' closes the session for questions.
 const SESSION_ID = /^[0-9a-f]{64}$/;
 export const isSessionId = id => typeof id === 'string' && SESSION_ID.test(id);
@@ -104,12 +105,14 @@ export function takeQuestion(session, text, now) {
   if (!session || session.summary !== 'none' || now >= session.started + LIMITS.sessionLife) return { error: 'SESSION_ENDED' };
   if (session.asked >= LIMITS.messagesPerSession) return { error: 'SESSION_FULL' };
   const id = session.asked + 1;
-  return { error: null, id, session: { ...session, used: now, asked: id, turns: [...session.turns, { id, q: text, a: null }] } };
+  return { error: null, id, session: { ...session, used: now, asked: id, turns: [...session.turns, { id, q: text, a: null, counted: false }] } };
 }
 
-export function giveAnswer(session, id, answer) {
-  return { ...session, turns: session.turns.map(t => t.id === id ? { ...t, a: answer } : t) };
-}
+const changeTurn = (session, id, change) => ({ ...session, turns: session.turns.map(t => t.id === id ? { ...t, ...change } : t) });
+export const countQuestion = (session, id) => changeTurn(session, id, { counted: true });
+export const giveAnswer = (session, id, answer) => changeTurn(session, id, { a: answer });
+
+export const countedTurns = session => session.turns.filter(t => t.counted);
 
 // A question the daily cap refused was never answered: it does not make a summary.
 export function dropQuestion(session, id) {
@@ -123,21 +126,21 @@ export function lastTurns(session, before = Infinity) {
 }
 
 export function startSummary(session, now) {
-  if (!session || session.summary !== 'none' || session.turns.length === 0) return null;
+  if (!session || session.summary !== 'none' || countedTurns(session).length === 0) return null;
   return { ...session, used: now, summary: 'sending' };
 }
 
 export const sessionEnds = session => session.used + LIMITS.sessionKeep;
 
 // At clean up: a summary that never left is sent now. 'sending' this late means the object stopped halfway.
-export const owesSummary = session => !!session && session.turns.length > 0 && session.summary !== 'sent';
+export const owesSummary = session => !!session && countedTurns(session).length > 0 && session.summary !== 'sent';
 
 // ── Input from the browser ───────────────────────────────────
 export function readMessage(value) {
   if (typeof value !== 'string') return { error: 'MESSAGE_NEEDED' };
   if (value.length > LIMITS.messageChars) return { error: 'MESSAGE_TOO_LONG' };
   const text = value.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '').trim();
-  return text ? { error: null, text } : { error: 'MESSAGE_NEEDED' };
+  return /[^\s\p{Cf}]/u.test(text) ? { error: null, text } : { error: 'MESSAGE_NEEDED' }; // Cf: signs nobody can see
 }
 
 // Names keep letters, digits and a few signs. Everything that could look like a block of instructions goes.

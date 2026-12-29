@@ -6,7 +6,8 @@ const QUESTION_CHARS = 300;
 const FIELD_CHARS = 980;         // Discord allows 1,024 in one field
 
 export function safeText(value, max) {
-  return Array.from(String(value ?? '').replace(/\s+/g, ' ').trim()).slice(0, max).join('')
+  // \p{Cf}: signs nobody can see. They can turn words around or hide a link from the lines below.
+  return Array.from(String(value ?? '').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim()).slice(0, max).join('')
     .replace(/[\\*_~`|<>\[\]()#-]/g, '\\$&')
     .replace(/:(?=\/\/)/g, ':\u200B')
     .replace(/@(?=everyone|here)/gi, '@\u200B');

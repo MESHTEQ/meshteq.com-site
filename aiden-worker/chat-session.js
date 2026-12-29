@@ -1,12 +1,12 @@
 // One chat. The object keeps the lead, the questions and the answers; the browser only has its secret id.
 import { DurableObject } from 'cloudflare:workers';
 import {
-  newSession, takeQuestion, giveAnswer, dropQuestion, lastTurns, startSummary, sessionEnds, owesSummary
+  newSession, takeQuestion, countQuestion, giveAnswer, dropQuestion, countedTurns, lastTurns, startSummary, sessionEnds, owesSummary
 } from './guard-rules.js';
 import { chatMessages, summaryMessages } from './prompt.js';
 import { askChat, askSummary } from './openai.js';
 import { sendLead } from './discord.js';
-import { NO_ANSWER, NO_SUMMARY, PLAIN_SUMMARY } from './texts.js';
+import { NO_ANSWER, NO_SUMMARY, PLAIN_SUMMARY, forLog } from './texts.js';
 import { SITE } from './site.js';
 
 export class ChatSession extends DurableObject {
@@ -31,13 +31,14 @@ export class ChatSession extends DurableObject {
       this.change(session => dropQuestion(session, taken.id));
       return { error: 'DAILY_CAP' };
     }
+    this.change(session => countQuestion(session, taken.id));
     try {
       const messages = chatMessages(taken.session.lead, lastTurns(taken.session, taken.id), text);
       const reply = await askChat(this.env.OPENAI_API_KEY, messages) || NO_ANSWER;
       this.change(session => giveAnswer(session, taken.id, reply));
       return { reply };
     } catch (err) {
-      console.error('chat answer failed:', err?.name, err?.message);
+      console.error('chat answer failed:', forLog(err));
       return { error: 'AI_TROUBLE' };
     }
   }
@@ -57,19 +58,23 @@ export class ChatSession extends DurableObject {
       await this.ctx.storage.setAlarm(sessionEnds(session));
       return;
     }
-    if (owesSummary(session)) await this.send();
+    if (owesSummary(session)) {
+      // Closed first, so a summary asked for in this moment cannot send a second message.
+      this.change(session => ({ ...session, summary: 'sending' }));
+      await this.send();
+    }
     await this.ctx.storage.deleteAll();
   }
 
   async send() {
     const words = this.read().words || await this.writeSummary();
     this.change(session => ({ ...session, words }));
-    const { id, lead, turns } = this.read();
+    const session = this.read();
     let summary = 'sent';
     try {
-      await sendLead(this.env.DISCORD_WEBHOOK_URL, { lead, questions: turns.map(t => t.q), answers: words, sessionId: id });
+      await sendLead(this.env.DISCORD_WEBHOOK_URL, { lead: session.lead, questions: countedTurns(session).map(t => t.q), answers: words, sessionId: session.id });
     } catch (err) {
-      console.error('chat summary not sent:', err?.name, err?.message);
+      console.error('chat summary not sent:', forLog(err));
       summary = 'failed';
     }
     this.change(session => ({ ...session, summary }));
@@ -81,7 +86,7 @@ export class ChatSession extends DurableObject {
     try {
       if (await this.reserveCall()) return await askSummary(this.env.OPENAI_API_KEY, summaryMessages(answers)) || PLAIN_SUMMARY;
     } catch (err) {
-      console.error('summary words failed:', err?.name, err?.message);
+      console.error('summary words failed:', forLog(err));
     }
     return PLAIN_SUMMARY;
   }

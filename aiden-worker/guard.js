@@ -1,8 +1,9 @@
 // The exact counters. Each class is one Durable Object: Cloudflare runs one copy, so two requests cannot race.
 // The storage calls are synchronous: between reading and writing nothing else can run.
 import { DurableObject } from 'cloudflare:workers';
-import { LIMITS, useVisitor, pruneVisitor, visitorEnds, reserveCall, useToken, utcDay } from './guard-rules.js';
+import { LIMITS, useVisitor, pruneVisitor, visitorEnds, reserveCall, useToken } from './guard-rules.js';
 import { sendCapNote } from './discord.js';
+import { forLog } from './texts.js';
 
 // One object per visitor address. Its name is a keyed hash: the address itself is stored nowhere.
 export class VisitorLimits extends DurableObject {
@@ -32,7 +33,7 @@ export class SiteBudget extends DurableObject {
     if (note) {
       this.ctx.waitUntil(
         sendCapNote(this.env.DISCORD_WEBHOOK_URL, { share: note, calls: state.calls, limit: LIMITS.callsPerDay, day: state.day })
-          .catch(err => console.error('cap note failed:', err?.name, err?.message))
+          .catch(err => console.error('cap note failed:', forLog(err)))
       );
     }
     return allowed;
