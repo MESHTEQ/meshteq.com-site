@@ -290,3 +290,8 @@ main:focus{outline:none}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
 }
+
+/* LinkedIn link in the footer and the contact band */
+.social{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.site-foot .social{margin-top:8px;text-decoration:none}
+.site-foot .social:hover{color:#fff;text-decoration:underline}
